@@ -19,7 +19,7 @@ const ai: Genkit = genkit({
 })
 
 
-const InputScheme = z.object({
+const inputScheme = z.object({
   userQuery: z.string().describe('Question from the user to be answered based on context.'),
 });
 
@@ -29,7 +29,7 @@ const InputScheme = z.object({
 export const textGenerationService :Action= ai.defineFlow({
 
     name: 'textGenerationService',
-    inputSchema: InputScheme,
+    inputSchema: inputScheme,
 
 
 
