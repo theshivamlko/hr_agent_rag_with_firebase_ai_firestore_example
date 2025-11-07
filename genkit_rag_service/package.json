@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.22.0",
-    "dotenv": "^17.2.3",
+    "firebase-functions": "^6.6.0",
     "genkit": "^1.22.0"
   }
 }

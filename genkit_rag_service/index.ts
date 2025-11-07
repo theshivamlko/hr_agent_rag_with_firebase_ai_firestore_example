@@ -1,9 +1,13 @@
 import { googleAI } from '@genkit-ai/google-genai';
-import dotenv  from 'dotenv';
-import { Genkit, genkit, z } from 'genkit';
+// import dotenv  from 'dotenv';
+import { Action, GenerateResponse, Genkit, genkit, z } from 'genkit';
+import { defineSecret } from 'firebase-functions/params';
+import {  onCallGenkit } from 'firebase-functions/https';
 
 
-dotenv.config();
+const apiKey = defineSecret('GEMINI_API_KEY');
+
+// dotenv.config();
 
 
 const ai: Genkit = genkit({
@@ -22,7 +26,7 @@ const InputScheme = z.object({
 
 
 
-export const textGenerationService = ai.defineFlow({
+export const textGenerationService :Action= ai.defineFlow({
 
     name: 'textGenerationService',
     inputSchema: InputScheme,
@@ -37,7 +41,13 @@ export const textGenerationService = ai.defineFlow({
 
     console.log(" Input:", input);
 
-    const output = await ai.generate({
+    const menu = await ai.run('retrieve-daily-menu', async (): Promise<number> => {
+       
+      return 2+100;
+
+    });
+
+    const output:GenerateResponse = await ai.generate({
         prompt: input.userQuery, system: systemPrompt
     })
 
@@ -47,13 +57,19 @@ export const textGenerationService = ai.defineFlow({
 
 });
 
+export const cloudCall = onCallGenkit(
+  {
+    secrets: [apiKey],
+  },
+  textGenerationService,
+);
 
 
-async function main() {
+// async function main() {
 
-    const {output} = await textGenerationService({userQuery:'What is Genkit?'});
-    console.log("Final Output:", output.message.content[0].text);
+//     const {output} = await textGenerationService({userQuery:'What is Genkit?'});
+//     console.log("Final Output:", output.message.content[0].text);
 
-}
+// }
 
-main().catch(console.error);
+// main().catch(console.error);
