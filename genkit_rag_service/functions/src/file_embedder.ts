@@ -3,11 +3,12 @@ import { googleAI } from '@genkit-ai/google-genai';
 import { Action, GenerateResponse, Genkit, genkit, z } from 'genkit';
 import { defineSecret } from 'firebase-functions/params';
 import {  onCallGenkit } from 'firebase-functions/https';
+import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf"
 
 
-const apiKey = defineSecret('GEMINI_API_KEY');
+const hrPolicyFilePath = "../assets/HR-POLICIES-1-1-1.pdf"
 
-// dotenv.config();
+const loader = new PDFLoader(hrPolicyFilePath)
 
 
 const ai: Genkit = genkit({
@@ -19,19 +20,11 @@ const ai: Genkit = genkit({
 })
 
 
-const InputScheme = z.object({
-  userQuery: z.string().describe('Question from the user to be answered based on context.'),
-});
 
 
+export const fileEmbeddingService :Action= ai.defineFlow({
 
-
-export const textGenerationService :Action= ai.defineFlow({
-
-    name: 'textGenerationService',
-    inputSchema: InputScheme,
-
-
+    name: 'fileEmbeddingService',
 
 }, async (input) => {
 
@@ -57,19 +50,11 @@ export const textGenerationService :Action= ai.defineFlow({
 
 });
 
-export const cloudCall = onCallGenkit(
+export const fileEmbeddingCall = onCallGenkit(
   {
-    secrets: [apiKey],
+    // secrets: [apiKey],
   },
-  textGenerationService,
+  fileEmbeddingService,
 );
 
 
-// async function main() {
-
-//     const {output} = await textGenerationService({userQuery:'What is Genkit?'});
-//     console.log("Final Output:", output.message.content[0].text);
-
-// }
-
-// main().catch(console.error);

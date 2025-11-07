@@ -1,25 +1,29 @@
 import { googleAI } from '@genkit-ai/google-genai';
-// import dotenv  from 'dotenv';
+import dotenv  from 'dotenv';
 import { Action, GenerateResponse, Genkit, genkit, z } from 'genkit';
 import { defineSecret } from 'firebase-functions/params';
 import {  onCallGenkit } from 'firebase-functions/https';
+import path from 'path';
 
 
-const apiKey = defineSecret('GEMINI_API_KEY');
+// const apiKey = defineSecret('GEMINI_API_KEY');
+console.log(" __dirname:", __dirname);
 
-// dotenv.config();
+dotenv.config({
+  path: path.resolve(__dirname, '../../.env')
+});
 
 
 const ai: Genkit = genkit({
-    plugins: [googleAI()],
-    model: googleAI.model('gemini-2.5-flash', {
-        temperature: 0.8,
-    }),
+    plugins: [googleAI({
+        // apiKey: process.env.GEMINI_API_KEY
+    })],
+    model: googleAI.model('gemini-2.5-flash'),
 
 })
 
 
-const inputScheme = z.object({
+const InputScheme = z.object({
   userQuery: z.string().describe('Question from the user to be answered based on context.'),
 });
 
@@ -29,7 +33,7 @@ const inputScheme = z.object({
 export const textGenerationService :Action= ai.defineFlow({
 
     name: 'textGenerationService',
-    inputSchema: inputScheme,
+    inputSchema: InputScheme,
 
 
 
@@ -41,11 +45,11 @@ export const textGenerationService :Action= ai.defineFlow({
 
     console.log(" Input:", input);
 
-    // const menu = await ai.run('retrieve-daily-menu', async (): Promise<number> => {
+    const menu = await ai.run('retrieve-daily-menu', async (): Promise<number> => {
        
-    //   return 2+100;
+      return 2+100;
 
-    // });
+    });
 
     const output:GenerateResponse = await ai.generate({
         prompt: input.userQuery, system: systemPrompt
@@ -57,12 +61,9 @@ export const textGenerationService :Action= ai.defineFlow({
 
 });
 
-export const textGenerationCall = onCallGenkit(
+export const cloudCall = onCallGenkit(
   {
-    secrets: [apiKey],
-    consumeAppCheckToken:false,
-    enforceAppCheck:false,
-    
+    // secrets: [apiKey],
   },
   textGenerationService,
 );
