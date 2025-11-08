@@ -11,7 +11,7 @@ import * as path from 'path';
 const googleAIapiKey = defineSecret("GEMINI_API_KEY");
 
 // Load environment variables first
-console.log(" __dirname:", __dirname);
+// console.log(" __dirname:", __dirname);
 dotenv.config({
   path: path.resolve(__dirname, '../../.env')
 });
