@@ -6,12 +6,21 @@
  */
 
 import { onCallGenkit } from 'firebase-functions/https';
-import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
-import { Action, GenerateResponse } from 'genkit';
+import { Action, GenerateResponse, genkit } from 'genkit';
+import pdf from "pdf-parse";
+import path from "path";
+import { readFile } from "fs/promises";
+import { chunk } from "llm-chunk";
+import { vertexAI } from "@genkit-ai/vertexai";
 import { ai } from './common';
 
-const hrPolicyFilePath = "../assets/HR-POLICIES-1-1-1.pdf";
-const loader = new PDFLoader(hrPolicyFilePath);
+
+
+const filePath = "assets/HR-POLICIES-1-1-1.pdf";
+
+
+const vertexAIEmbedder = vertexAI.embedder('text-embedding-gecko-001');
+
 
 // Define the file embedding flow
 export const fileEmbeddingService: Action = ai.defineFlow({
@@ -20,33 +29,45 @@ export const fileEmbeddingService: Action = ai.defineFlow({
 
 }, async (input) => {
 
-    const systemPrompt = `Act as Helpful Assistant that answers questions based on the User Query
-     
-    `;
 
-    console.log(" Input:", input);
+    const indexing = await ai.run('generateEmbeddings', async () => {
 
-    const menu = await ai.run('retrieve-daily-menu', async (): Promise<number> => {
-       
-      return 2+100;
+
+        // Extract from PDF file
+        const pdfFile = path.resolve(filePath);
+        const dataBuffer = await readFile(pdfFile);
+        const data = await pdf(dataBuffer);
+
+        // Splitting text into chunks
+        const chunks = await chunk(data.text);
+
+        for(const text in chunks){
+
+        const embeddingChunk = await ai.embed({
+            embedder:vertexAIEmbedder,
+            content:text
+        });
+        console.log(" Embeding Chunk: --", embeddingChunk);
+
+    }
+
+
 
     });
 
-    const output:GenerateResponse = await ai.generate({
-        prompt: input.userQuery, system: systemPrompt
-    })
 
-    console.log(" Output:", output);
 
-    return { output };
+
+
+
 
 });
 
 export const fileEmbeddingCall = onCallGenkit(
-  {
-    // secrets: [apiKey],
-  },
-  fileEmbeddingService,
+    {
+        // secrets: [apiKey],
+    },
+    fileEmbeddingService,
 );
 
 
