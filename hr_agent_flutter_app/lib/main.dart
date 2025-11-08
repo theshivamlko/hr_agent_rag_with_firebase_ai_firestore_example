@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -45,27 +48,13 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  Uint8List? finalImage;
+
+  bool isLoading = false;
+
   @override
   void initState() {
     super.initState();
-
-    SchedulerBinding.instance.addPostFrameCallback((timeStamp) {
-      print("addPostFrameCallback");
-
-      Future.delayed(Duration(seconds: 3), () async {
-        try {
-          final result = await FirebaseFunctions.instance
-              .httpsCallable("textGenerationCall")
-              .call({"userQuery": "This call was made from Flutter app"});
-
-          final response = result.data;
-
-          print("response \n $response");
-        } catch (e, stack) {
-          print("addPostFrameCallback error \n $e \n $stack");
-        }
-      });
-    });
   }
 
   @override
@@ -81,10 +70,62 @@ class _MyHomePageState extends State<MyHomePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Text('You have pushed the button this many times:'),
+            Image.asset("assets/image.png", height: 300),
+
+            isLoading
+                ? SizedBox(height: 60,width: 60, child: CircularProgressIndicator())
+                : ElevatedButton(
+                    onPressed:  () => uploadAndGenerate(),
+                    child: Text("Upload & Generate Image",style: TextStyle(fontSize: 20),),
+                  ),
+
+            if (finalImage != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32.0),
+                child: Image.memory(finalImage!, height: 300),
+              ),
           ],
         ),
       ), // This trailing comma makes auto-formatting nicer for build methods.
     );
+  }
+
+  void uploadAndGenerate() async {
+
+
+    setState(() {
+      isLoading=true;
+    });
+    // Convert Image to Base64
+
+    final byteData = await DefaultAssetBundle.of(
+      context,
+    ).load('assets/image.png');
+    final bytes = byteData.buffer.asUint8List();
+    final base64Str = base64Encode(bytes);
+
+    try {
+      final result = await FirebaseFunctions.instance
+          .httpsCallable("imageGeneration")
+          .call({"userImage": base64Str});
+
+      final Map response = result.data;
+      final String dataUri = response["output"] as String;
+      // Remove prefix if present
+      final String onlyBase64 = dataUri.contains(',')
+          ? dataUri.split(',').last
+          : dataUri;
+      final Uint8List imageBytes = base64Decode(onlyBase64);
+
+      setState(() {
+        finalImage = imageBytes;
+      });
+    } catch (e, stack) {
+      print("addPostFrameCallback error \n $e \n $stack");
+    }finally{
+      setState(() {
+        isLoading=false;
+      });
+    }
   }
 }
